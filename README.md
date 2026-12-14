@@ -1,0 +1,33 @@
+# ODDS LAB
+
+Dashboard de análise esportiva e registro de previsões hipotéticas, em português brasileiro, com moeda DKK e modo demo identificado.
+
+## Rodar localmente
+
+```bash
+npm install
+npm run dev
+```
+
+Para validar a versão de produção:
+
+```bash
+npm run build
+npm run preview
+```
+
+## O que já está funcional
+
+- Visão geral com métricas, gráfico de evolução e performance por esporte.
+- Jogos do dia com filtros por modalidade e origem demo explícita.
+- Value bets calculadas com probabilidade do modelo, probabilidade implícita e EV.
+- Registro de previsões hipotéticas com valor personalizado e persistência no navegador.
+- Gestão de banca e histórico de previsões.
+- Calculadora de probabilidade implícita, retorno, lucro e EV.
+- Layout responsivo para desktop e celular.
+
+## Dados e integrações
+
+A aplicação agora possui integração real opcional com The Odds API através do proxy Express (`/api/games`), mantendo `THE_ODDS_API_KEY` no servidor. Sem essa chave, o app permanece em modo DEMO. Para Supabase, copie `supabase/schema.sql` no SQL Editor, configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, e habilite autenticação por e-mail no projeto. A sincronização de previsões exige um usuário autenticado; sem login, a aplicação continua persistindo localmente.
+
+O sistema é exclusivamente educacional e de simulação: não executa apostas nem conecta contas de operadores.
