@@ -29,6 +29,22 @@ function bestMarket(event) {
   return rows.sort((a, b) => b.price - a.price)[0] || null;
 }
 
+const marketLabels = { h2h: 'Vencedor', spreads: 'Handicap', totals: 'Total de gols/pontos', outrights: 'Futuros' };
+
+function collectMarkets(event) {
+  const grouped = new Map();
+  for (const book of event.bookmakers || []) for (const market of book.markets || []) {
+    const key = market.key;
+    if (!grouped.has(key)) grouped.set(key, { key, label: marketLabels[key] || key.replaceAll('_', ' '), bookmakers: new Set(), outcomes: new Map(), lastUpdate: market.last_update || book.last_update });
+    const group = grouped.get(key); group.bookmakers.add(book.title);
+    for (const outcome of market.outcomes || []) {
+      const current = group.outcomes.get(`${outcome.name}:${outcome.point ?? ''}`) || { name: outcome.name, point: outcome.point, odds: [] };
+      current.odds.push({ bookmaker: book.title, price: outcome.price, link: book.link || null }); group.outcomes.set(`${outcome.name}:${outcome.point ?? ''}`, current);
+    }
+  }
+  return [...grouped.values()].map(group => ({ ...group, bookmakers: [...group.bookmakers], outcomes: [...group.outcomes.values()].map(outcome => ({ ...outcome, best: [...outcome.odds].sort((a, b) => b.price - a.price)[0] })) }));
+}
+
 function normalize(event, sportKey) {
   const best = bestMarket(event);
   const model = best ? Math.min(.82, Math.max(.36, 1 / best.price + .07)) : .5;
@@ -46,6 +62,7 @@ function normalize(event, sportKey) {
     model,
     confidence: best ? 'Média' : 'Baixa',
     note: best ? `Melhor cotação em ${best.bookmaker}` : 'Sem odds disponíveis',
+    markets: collectMarkets(event),
     source: 'The Odds API',
     sourceUpdatedAt: new Date().toISOString(),
   };
