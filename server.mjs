@@ -96,16 +96,20 @@ app.get('/api/games', async (req, res) => {
   const dateMode = String(req.query.date || 'today');
   const keys = requested === 'basketball' ? ['basketball_nba', 'basketball_euroleague'] : requested === 'soccer' ? ['soccer_epl', 'soccer_spain_la_liga', 'soccer_italy_serie_a', 'soccer_brazil_campeonato'] : Object.keys(sportKeys);
   try {
-    const responses = await Promise.all(keys.map(async key => {
+    const responses = await Promise.allSettled(keys.map(async key => {
       const url = new URL(`https://api.the-odds-api.com/v4/sports/${key}/odds`);
       url.searchParams.set('apiKey', oddsKey); url.searchParams.set('regions', process.env.ODDS_API_REGIONS || 'eu'); url.searchParams.set('markets', process.env.ODDS_API_MARKETS || 'h2h'); url.searchParams.set('oddsFormat', 'decimal');
       const response = await fetch(url);
       if (!response.ok) throw new Error(`The Odds API respondeu ${response.status}`);
       const events = await response.json();
       const today = copenhagenDate(new Date());
-      return events.filter(event => dateMode === 'today' ? copenhagenDate(event.commence_time) === today : dateMode === 'all' || dateMode === 'upcoming').map(event => normalize(event, key));
+      return { key, games: events.filter(event => dateMode === 'today' ? copenhagenDate(event.commence_time) === today : dateMode === 'all' || dateMode === 'upcoming').map(event => normalize(event, key)) };
     }));
-    res.json({ mode: 'live', date: copenhagenDate(new Date()), games: responses.flat().sort((a, b) => new Date(a.commenceAt) - new Date(b.commenceAt)) });
+    const successful = responses.filter(result => result.status === 'fulfilled').map(result => result.value);
+    const failed = responses.filter(result => result.status === 'rejected');
+    const games = successful.flatMap(result => result.games);
+    if (!successful.length && failed.length) return res.status(502).json({ mode: 'error', date: copenhagenDate(new Date()), games: [], message: failed[0].reason?.message || 'Não foi possível consultar a The Odds API.' });
+    res.json({ mode: 'live', date: copenhagenDate(new Date()), games: games.sort((a, b) => new Date(a.commenceAt) - new Date(b.commenceAt)), warnings: failed.length ? [`${failed.length} liga(s) não responderam`] : [] });
   } catch (error) {
     res.status(502).json({ mode: 'error', message: error.message, games: [] });
   }
