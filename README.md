@@ -37,4 +37,6 @@ A banca de início da versão operacional é 100 DKK e o histórico local foi se
 
 A tela “Jogos do dia” filtra as partidas pelo dia corrente no fuso `Europe/Copenhagen` e pode ser atualizada pelo botão “Atualizar jogos de hoje”. Uma resposta LIVE vazia não é substituída por partidas demo.
 
+O app não faz scraping automático do Flashscore: a fonte de jogos e odds é a The Odds API. O Flashscore proíbe agregação/scraping sem autorização nos seus termos; uma integração oficial/licenciada poderia ser adicionada no futuro sem comprometer a estabilidade do app.
+
 O sistema é exclusivamente educacional e de simulação: não executa apostas nem conecta contas de operadores.

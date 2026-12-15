@@ -43,10 +43,10 @@ function App() {
   const [selectedGame, setSelectedGame] = useState(null);
   const [profile, setProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('odds-lab-profile-live')) || { name: 'Maico', email: 'maico@odds.lab', bank: 100, currency: 'DKK', risk: 'Moderado', notifications: true }; } catch { return { name: 'Maico', email: 'maico@odds.lab', bank: 100, currency: 'DKK', risk: 'Moderado', notifications: true }; } });
   const [form, setForm] = useState({ match: '', market: '', odd: '', stake: '', sport: 'Futebol' });
-  const loadGames = () => { setDataMode('loading'); fetch('/api/games?date=today').then(r => r.json()).then(payload => { const today = copenhagenDateKey(new Date()); const onlyToday = (payload.games || []).filter(game => !game.commenceAt || copenhagenDateKey(game.commenceAt) === today); setLiveGames(onlyToday); setDataMode(payload.mode || 'demo'); setLastUpdated(new Date()); }).catch(() => { setLiveGames([]); setDataMode('error'); }); };
-  useEffect(() => { loadGames(); }, []);
-  const visibleGames = dataMode === 'live' ? liveGames : dataMode === 'demo' ? games : [];
-  const filteredGames = sport === 'Todos' ? visibleGames : visibleGames.filter(g => g.sport === sport);
+  const loadGames = () => { setDataMode('loading'); fetch('/api/games?date=today', { cache: 'no-store' }).then(r => r.json()).then(payload => { const today = copenhagenDateKey(new Date()); const onlyToday = payload.mode === 'live' ? (payload.games || []).filter(game => game.dateKey === today && copenhagenDateKey(game.commenceAt) === today) : []; setLiveGames(onlyToday); setDataMode(payload.mode === 'live' ? 'live' : 'error'); setLastUpdated(new Date()); }).catch(() => { setLiveGames([]); setDataMode('error'); }); };
+  useEffect(() => { loadGames(); const timer = setInterval(loadGames, 15 * 60 * 1000); return () => clearInterval(timer); }, []);
+  const visibleGames = dataMode === 'live' ? liveGames : [];
+  const filteredGames = (sport === 'Todos' ? visibleGames : visibleGames.filter(g => g.sport === sport)).filter(g => g.dateKey === copenhagenDateKey(new Date()));
   const totalStake = entries.reduce((s, e) => s + Number(e.stake), 0);
   const profit = entries.filter(e => e.result !== 'Pendente').reduce((s, e) => s + (e.result === 'Green' ? Number(e.stake) * (Number(e.odd) - 1) : -Number(e.stake)), 0);
   const settled = entries.filter(e => e.result === 'Green' || e.result === 'Red');

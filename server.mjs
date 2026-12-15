@@ -67,6 +67,7 @@ function normalize(event, sportKey) {
     source: 'The Odds API',
     sourceUpdatedAt: new Date().toISOString(),
     commenceAt: event.commence_time,
+    dateKey: copenhagenDate(event.commence_time),
     sportKey,
   };
 }
@@ -92,6 +93,7 @@ app.get('/api/events/:sport/:eventId/odds', async (req, res) => {
 app.get('/api/games', async (req, res) => {
   if (!oddsKey) return res.json({ mode: 'demo', games: [] });
   const requested = String(req.query.sport || 'all');
+  const dateMode = String(req.query.date || 'today');
   const keys = requested === 'basketball' ? ['basketball_nba', 'basketball_euroleague'] : requested === 'soccer' ? ['soccer_epl', 'soccer_spain_la_liga', 'soccer_italy_serie_a', 'soccer_brazil_campeonato'] : Object.keys(sportKeys);
   try {
     const responses = await Promise.all(keys.map(async key => {
@@ -101,7 +103,7 @@ app.get('/api/games', async (req, res) => {
       if (!response.ok) throw new Error(`The Odds API respondeu ${response.status}`);
       const events = await response.json();
       const today = copenhagenDate(new Date());
-      return events.filter(event => req.query.date !== 'all' && req.query.date !== 'upcoming' ? copenhagenDate(event.commence_time) === today : true).map(event => normalize(event, key));
+      return events.filter(event => dateMode === 'today' ? copenhagenDate(event.commence_time) === today : dateMode === 'all' || dateMode === 'upcoming').map(event => normalize(event, key));
     }));
     res.json({ mode: 'live', date: copenhagenDate(new Date()), games: responses.flat().sort((a, b) => new Date(a.commenceAt) - new Date(b.commenceAt)) });
   } catch (error) {
