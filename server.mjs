@@ -30,6 +30,7 @@ function bestMarket(event) {
 }
 
 const marketLabels = { h2h: 'Vencedor', spreads: 'Handicap', totals: 'Total de gols/pontos', outrights: 'Futuros' };
+const extraSoccerMarkets = 'double_chance,btts,btts_h1,alternate_totals,correct_score,corners_1x2,alternate_spreads_corners,alternate_totals_corners,alternate_team_totals_corners,alternate_spreads_cards,alternate_totals_cards,player_to_receive_card,halftime_fulltime,to_qualify';
 
 function collectMarkets(event) {
   const grouped = new Map();
@@ -66,6 +67,7 @@ function normalize(event, sportKey) {
     source: 'The Odds API',
     sourceUpdatedAt: new Date().toISOString(),
     commenceAt: event.commence_time,
+    sportKey,
   };
 }
 
@@ -74,6 +76,18 @@ function copenhagenDate(value) {
 }
 
 app.get('/api/status', (_req, res) => res.json({ mode: oddsKey ? 'live' : 'demo', provider: oddsKey ? 'The Odds API' : 'Demo local', updatedAt: new Date().toISOString() }));
+
+app.get('/api/events/:sport/:eventId/odds', async (req, res) => {
+  if (!oddsKey) return res.json({ mode: 'demo', markets: [] });
+  try {
+    const url = new URL(`https://api.the-odds-api.com/v4/sports/${req.params.sport}/events/${req.params.eventId}/odds`);
+    url.searchParams.set('apiKey', oddsKey); url.searchParams.set('regions', process.env.ODDS_API_REGIONS || 'eu'); url.searchParams.set('markets', process.env.ODDS_API_EXTRA_MARKETS || extraSoccerMarkets); url.searchParams.set('oddsFormat', 'decimal'); url.searchParams.set('includeLinks', 'true');
+    const response = await fetch(url);
+    if (!response.ok) return res.status(502).json({ mode: 'error', markets: [], message: `Mercados especiais indisponíveis (${response.status})` });
+    const payload = await response.json();
+    res.json({ mode: 'live', markets: collectMarkets(payload), updatedAt: new Date().toISOString() });
+  } catch (error) { res.status(502).json({ mode: 'error', markets: [], message: error.message }); }
+});
 
 app.get('/api/games', async (req, res) => {
   if (!oddsKey) return res.json({ mode: 'demo', games: [] });
