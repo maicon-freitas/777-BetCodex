@@ -65,7 +65,12 @@ function normalize(event, sportKey) {
     markets: collectMarkets(event),
     source: 'The Odds API',
     sourceUpdatedAt: new Date().toISOString(),
+    commenceAt: event.commence_time,
   };
+}
+
+function copenhagenDate(value) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Copenhagen' }).format(new Date(value));
 }
 
 app.get('/api/status', (_req, res) => res.json({ mode: oddsKey ? 'live' : 'demo', provider: oddsKey ? 'The Odds API' : 'Demo local', updatedAt: new Date().toISOString() }));
@@ -80,9 +85,11 @@ app.get('/api/games', async (req, res) => {
       url.searchParams.set('apiKey', oddsKey); url.searchParams.set('regions', process.env.ODDS_API_REGIONS || 'eu'); url.searchParams.set('markets', process.env.ODDS_API_MARKETS || 'h2h'); url.searchParams.set('oddsFormat', 'decimal');
       const response = await fetch(url);
       if (!response.ok) throw new Error(`The Odds API respondeu ${response.status}`);
-      return (await response.json()).map(event => normalize(event, key));
+      const events = await response.json();
+      const today = copenhagenDate(new Date());
+      return events.filter(event => req.query.date !== 'all' && req.query.date !== 'upcoming' ? copenhagenDate(event.commence_time) === today : true).map(event => normalize(event, key));
     }));
-    res.json({ mode: 'live', games: responses.flat().sort((a, b) => new Date(a.time) - new Date(b.time)) });
+    res.json({ mode: 'live', date: copenhagenDate(new Date()), games: responses.flat().sort((a, b) => new Date(a.commenceAt) - new Date(b.commenceAt)) });
   } catch (error) {
     res.status(502).json({ mode: 'error', message: error.message, games: [] });
   }

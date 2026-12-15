@@ -35,4 +35,6 @@ A aplicação agora possui integração real opcional com The Odds API através 
 
 A banca de início da versão operacional é 100 DKK e o histórico local foi separado da versão de testes para começar zerado. A API não garante todos os mercados para todos os eventos: mercados especiais podem exigir consulta por evento e dependem da cobertura do bookmaker/plano.
 
+A tela “Jogos do dia” filtra as partidas pelo dia corrente no fuso `Europe/Copenhagen` e pode ser atualizada pelo botão “Atualizar jogos de hoje”. Uma resposta LIVE vazia não é substituída por partidas demo.
+
 O sistema é exclusivamente educacional e de simulação: não executa apostas nem conecta contas de operadores.
