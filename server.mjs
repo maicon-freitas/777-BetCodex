@@ -17,6 +17,14 @@ const sportKeys = {
   soccer_spain_la_liga: 'Futebol',
   soccer_italy_serie_a: 'Futebol',
   soccer_brazil_campeonato: 'Futebol',
+  soccer_uefa_champs_league_women: 'Futebol',
+  soccer_spain_copa_del_rey: 'Futebol',
+  soccer_saudi_arabia_pro_league: 'Futebol',
+  soccer_england_efl_cup: 'Futebol',
+  soccer_japan_j_league: 'Futebol',
+  soccer_greece_super_league: 'Futebol',
+  soccer_italy_coppa_italia: 'Futebol',
+  soccer_poland_ekstraklasa: 'Futebol',
   basketball_nba: 'Basquete',
   basketball_euroleague: 'Basquete',
 };
@@ -94,7 +102,7 @@ app.get('/api/games', async (req, res) => {
   if (!oddsKey) return res.json({ mode: 'demo', games: [] });
   const requested = String(req.query.sport || 'all');
   const dateMode = String(req.query.date || 'today');
-  const keys = requested === 'basketball' ? ['basketball_nba', 'basketball_euroleague'] : requested === 'soccer' ? ['soccer_epl', 'soccer_spain_la_liga', 'soccer_italy_serie_a', 'soccer_brazil_campeonato'] : Object.keys(sportKeys);
+  const keys = requested === 'basketball' ? Object.keys(sportKeys).filter(key => key.startsWith('basketball_')) : requested === 'soccer' ? Object.keys(sportKeys).filter(key => key.startsWith('soccer_')) : Object.keys(sportKeys);
   try {
     const responses = await Promise.allSettled(keys.map(async key => {
       const url = new URL(`https://api.the-odds-api.com/v4/sports/${key}/odds`);
