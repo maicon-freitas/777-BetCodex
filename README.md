@@ -20,7 +20,7 @@ npm run preview
 
 - Visão geral com métricas, gráfico de evolução e performance por esporte.
 - Jogos do dia com filtros por modalidade e origem demo explícita.
-- Value bets calculadas com probabilidade do modelo, probabilidade implícita e EV.
+- Value bets com filtro conservador: consenso normalizado entre casas, odd justa, faixa de preço e edge limitado; sem consenso suficiente, nenhuma sugestão é exibida.
 - Comparador de mercados com todas as linhas que a API disponibilizar por evento, melhor preço e bookmaker.
 - Registro de previsões hipotéticas com valor personalizado e persistência no navegador.
 - Gestão de banca e histórico de previsões.

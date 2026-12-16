@@ -51,12 +51,43 @@ function collectMarkets(event) {
       current.odds.push({ bookmaker: book.title, price: outcome.price, link: book.link || null }); group.outcomes.set(`${outcome.name}:${outcome.point ?? ''}`, current);
     }
   }
-  return [...grouped.values()].map(group => ({ ...group, bookmakers: [...group.bookmakers], outcomes: [...group.outcomes.values()].map(outcome => ({ ...outcome, best: [...outcome.odds].sort((a, b) => b.price - a.price)[0] })) }));
+  return [...grouped.values()].map(group => {
+    const bucketKey = point => group.key.includes('spread') && point !== undefined ? `spread:${Math.abs(Number(point))}` : String(point ?? 'default');
+    const outcomes = [...group.outcomes.values()].map(outcome => {
+      const best = [...outcome.odds].sort((a, b) => b.price - a.price)[0];
+      const implied = outcome.odds.reduce((sum, odd) => sum + (1 / odd.price), 0) / outcome.odds.length;
+      return { ...outcome, best, implied };
+    });
+    const buckets = new Map();
+    for (const outcome of outcomes) {
+      const bucket = bucketKey(outcome.point);
+      buckets.set(bucket, (buckets.get(bucket) || 0) + outcome.implied);
+    }
+    return {
+      ...group,
+      bookmakers: [...group.bookmakers],
+      outcomes: outcomes.map(outcome => {
+        const bucket = bucketKey(outcome.point);
+        const consensusProbability = outcome.implied / (buckets.get(bucket) || outcome.implied);
+        const edge = consensusProbability * outcome.best.price - 1;
+        const bucketSize = outcomes.filter(item => bucketKey(item.point) === bucket).length;
+        return { ...outcome, consensusProbability, fairPrice: 1 / consensusProbability, edge, bucketSize };
+      }),
+    };
+  });
+}
+
+function bestOpportunity(markets) {
+  return markets.flatMap(market => market.outcomes.map(outcome => ({ market, outcome })))
+    .filter(({ market, outcome }) => market.bookmakers.length >= 2 && outcome.bucketSize >= 2 && outcome.best.price >= 1.5 && outcome.best.price <= 2.25 && outcome.consensusProbability >= 0.55 && outcome.edge >= 0.03 && outcome.edge <= 0.15)
+    .sort((a, b) => b.outcome.edge - a.outcome.edge)[0] || null;
 }
 
 function normalize(event, sportKey) {
-  const best = bestMarket(event);
-  const model = best ? Math.min(.82, Math.max(.36, 1 / best.price + .07)) : .5;
+  const markets = collectMarkets(event);
+  const opportunity = bestOpportunity(markets);
+  const best = opportunity ? { name: `${opportunity.market.label} · ${opportunity.outcome.name}`, price: opportunity.outcome.best.price, bookmaker: opportunity.outcome.best.bookmaker } : bestMarket(event);
+  const model = opportunity ? opportunity.outcome.consensusProbability : null;
   return {
     id: event.id,
     sport: sportKeys[sportKey] || (sportKey.startsWith('basketball') ? 'Basquete' : 'Futebol'),
@@ -69,9 +100,9 @@ function normalize(event, sportKey) {
     market: best?.name || 'Mercado principal',
     odd: best?.price || 1.0,
     model,
-    confidence: best ? 'Média' : 'Baixa',
-    note: best ? `Melhor cotação em ${best.bookmaker}` : 'Sem odds disponíveis',
-    markets: collectMarkets(event),
+    confidence: opportunity ? (model >= 0.65 ? 'Alta' : 'Média') : 'Sem sinal',
+    note: opportunity ? `Consenso de ${opportunity.market.bookmakers.length} casas; edge ${(opportunity.outcome.edge * 100).toFixed(1)}%; odd justa ${opportunity.outcome.fairPrice.toFixed(2)}` : 'Sem consenso suficiente dentro da faixa conservadora',
+    markets,
     source: 'The Odds API',
     sourceUpdatedAt: new Date().toISOString(),
     commenceAt: event.commence_time,
